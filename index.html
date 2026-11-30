@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1C1714">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Блокнот">
+<title>Блокнот питания</title>
+<style>
+  :root{
+    --bg:#1C1714;--card:#261F1B;--sage:#8FA998;--sage2:#A3BFA8;--cream:#F3ECE1;--cream2:#D6CEC2;
+    --muted:#9E9589;--line:rgba(243,236,225,.09);--clay:#D49A88;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;
+    padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  :focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+  .app{max-width:520px;margin:0 auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+  .warn{background:#3a2c25;color:var(--clay);text-align:center;font-size:13px;padding:8px 12px}
+  .card{background:var(--card);border-radius:18px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--cream2)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .muted{color:var(--muted);font-size:13px}
+  .num{font-weight:700;font-size:38px;letter-spacing:-.5px;color:var(--cream)}
+  .over{color:var(--clay)}
+
+  .datebar{display:flex;align-items:center;gap:8px}
+  .datebar .nav{width:48px;height:48px;border-radius:14px;background:var(--card);font-size:26px;color:var(--sage2)}
+  .datelabel{position:relative;flex:1;height:48px;border-radius:14px;background:var(--card);display:flex;
+    flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+  .datelabel b{font-size:16px;font-weight:600;text-transform:capitalize}
+  .datelabel small{color:var(--muted);font-size:12px}
+  .datelabel input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+
+  .status{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .status div{background:var(--bg);border-radius:12px;padding:10px 4px}
+  .status b{display:block;font-size:20px;color:var(--sage2)}
+  .status span{font-size:12px;color:var(--muted)}
+
+  .bar{height:8px;border-radius:6px;background:var(--bg);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--sage),var(--sage2));transition:width .25s}
+  .bar.over i{background:var(--clay)}
+  .macro{margin-top:12px}
+  .macro .row{font-size:13px;margin-bottom:5px;color:var(--cream2)}
+
+  .btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .btns button,.chip,.seg button{min-height:46px;border-radius:12px;background:var(--bg);color:var(--sage2);font-weight:600}
+  .inline{display:flex;gap:8px;margin-top:10px}
+  input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:46px;padding:10px 12px;
+    border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--cream);font-size:17px}
+  textarea{min-height:96px;resize:vertical;font-size:15px}
+  .primary{min-height:46px;padding:0 18px;border-radius:12px;background:var(--sage);color:#1C1714;font-weight:700;white-space:nowrap}
+  .ghost{min-height:46px;padding:0 16px;border-radius:12px;background:var(--bg);color:var(--cream2)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .seg button.on,.range button.on{background:var(--sage);color:#1C1714}
+  .delta{margin-top:10px;font-size:14px;color:var(--cream2);display:flex;flex-direction:column;gap:2px}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin:0 -2px 6px;scrollbar-width:none}
+  .chip{padding:0 14px;white-space:nowrap;min-height:40px;font-weight:500;color:var(--cream2)}
+  .group{margin-top:12px}
+  .group h3{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--sage)}
+  .meal{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+  .meal .main{flex:1;text-align:left;min-width:0}
+  .meal .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meal .k{text-align:right;font-weight:600}
+  .meal .x{width:40px;height:40px;border-radius:10px;color:var(--muted);font-size:20px}
+  .empty{color:var(--muted);text-align:center;padding:18px 0;font-size:14px}
+
+  .range{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .range button{min-height:38px;border-radius:10px;background:var(--bg);color:var(--cream2);font-size:14px}
+  #chart svg{width:100%;height:auto;display:block;touch-action:pan-y}
+  #chart text{fill:var(--muted);font-size:10px}
+  #tip{min-height:20px;font-size:14px;color:var(--cream2);margin-top:6px}
+
+  .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+  .foot button{color:var(--cream2);background:var(--card);border-radius:12px;padding:12px 16px;font-size:14px}
+
+  .fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;
+    border-radius:50%;background:var(--sage);color:#1C1714;font-size:34px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:5}
+  .modal{position:fixed;inset:0;background:rgba(10,8,7,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+  .modal.open{display:flex}
+  .sheet{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h2{margin:0 0 12px;font-size:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .field input,.field select,.field textarea{margin-top:4px}
+  .actions{display:flex;gap:8px;margin-top:14px}
+  .actions .primary{flex:1}
+  #photoPrev{max-width:100%;max-height:180px;border-radius:12px;margin-top:8px;display:none}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));background:#3a322c;
+    color:var(--cream);padding:11px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;align-items:center;gap:12px;max-width:92vw}
+  #toast button{color:var(--sage2);font-weight:700}
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="warn" class="warn" hidden></div>
+<main class="app">
+  <header class="datebar">
+    <button class="nav" id="prev" aria-label="Вчера">‹</button>
+    <div class="datelabel"><b id="dateText"></b><small id="dateSub"></small><input type="date" id="datePick" aria-label="Выбрать дату"></div>
+    <button class="nav" id="next" aria-label="Завтра">›</button>
+  </header>
+
+  <section class="card status" id="status"></section>
+  <section class="card" id="cals"></section>
+  <section class="card" id="water"></section>
+  <section class="card" id="weight"></section>
+  <section class="card" id="noteCard">
+    <h2>Заметка дня</h2>
+    <textarea id="note" maxlength="2000" placeholder="Самочувствие, сон, тренировка, что съели вне записей"></textarea>
+  </section>
+  <section class="card" id="meals"></section>
+
+  <section class="card" id="chartCard">
+    <h2>Динамика</h2>
+    <div class="seg" id="metric">
+      <button data-m="weight" class="on">Вес</button><button data-m="kcal">Калории</button><button data-m="water">Вода</button>
+    </div>
+    <div class="range" id="range">
+      <button data-r="7">7 дн.</button><button data-r="14">14 дн.</button><button data-r="30" class="on">30 дн.</button><button data-r="0">Всё</button>
+    </div>
+    <div id="chart" style="margin-top:10px"></div>
+    <div id="tip"></div>
+  </section>
+
+  <div class="foot">
+    <button id="openSettings">Настройки</button>
+    <button id="exportBtn">Экспорт JSON</button>
+    <button id="importBtn">Импорт JSON</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <p class="muted" style="text-align:center;margin:0">Данные хранятся только в этом браузере. Делайте экспорт JSON как резервную копию.</p>
+</main>
+
+<button class="fab" id="fab" aria-label="Добавить приём пищи">+</button>
+
+<div class="modal" id="mealModal" role="dialog" aria-modal="true" aria-labelledby="mealTitle">
+  <div class="sheet">
+    <h2 id="mealTitle">Приём пищи</h2>
+    <input type="hidden" id="mId">
+    <div class="field">Название<input type="text" id="mName" maxlength="120" autocomplete="off"></div>
+    <div class="grid2">
+      <div class="field">Приём<select id="mType">
+        <option value="breakfast">Завтрак</option><option value="lunch">Обед</option>
+        <option value="dinner">Ужин</option><option value="snack">Перекус</option></select></div>
+      <div class="field">Граммы<input type="number" id="mGrams" inputmode="decimal" min="0" step="any"></div>
+      <div class="field">Ккал<input type="number" id="mKcal" inputmode="decimal" min="0" step="any"></div>
+      <div class="field">Белки, г<input type="number" id="mP" inputmode="decimal" min="0" step="any"></div>
+      <div class="field">Жиры, г<input type="number" id="mF" inputmode="decimal" min="0" step="any"></div>
+      <div class="field">Углеводы, г<input type="number" id="mC" inputmode="decimal" min="0" step="any"></div>
+    </div>
+    <div class="muted">Если ккал пустые, они посчитаются по БЖУ.</div>
+    <div class="actions">
+      <button class="ghost" id="mAI">Распознать</button>
+      <button class="ghost" data-close>Отмена</button>
+      <button class="primary" id="mSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="sheet">
+    <h2 id="aiTitle">Распознать по фото или описанию</h2>
+    <p class="muted" style="margin:0 0 10px">Приложение само не анализирует еду. Отправьте фото или описание блюда в любой ИИ-чат вместе с подсказкой ниже, а ответ вставьте сюда: JSON или обычный текст вида «Курица 200 г, 330 ккал, Б 62 Ж 7 У 0».</p>
+    <div class="actions" style="margin-top:0">
+      <button class="ghost" id="aiPrompt" style="flex:1">Скопировать подсказку для ИИ</button>
+      <label class="ghost" style="display:flex;align-items:center;flex:1;justify-content:center;cursor:pointer">Выбрать фото
+        <input type="file" id="aiPhoto" accept="image/*" hidden></label>
+    </div>
+    <img id="photoPrev" alt="Фото блюда">
+    <div class="field" style="margin-top:12px">Ответ ИИ или описание<textarea id="aiText" placeholder='{"name":"Омлет","grams":180,"kcal":290,"protein":19,"fat":22,"carbs":3}'></textarea></div>
+    <div class="actions">
+      <button class="ghost" data-close>Отмена</button>
+      <button class="primary" id="aiApply">Подставить в форму</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet">
+    <h2 id="setTitle">Настройки</h2>
+    <div id="setFields"></div>
+    <div class="actions">
+      <button class="ghost" data-close>Отмена</button>
+      <button class="primary" id="setSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* =====================================================================
+   Блокнот питания, воды и сгонки веса. Все данные живут в localStorage.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const KEY = 'nutrition-tracker.v1';
+const MT = [['breakfast','Завтрак'],['lunch','Обед'],['dinner','Ужин'],['snack','Перекус']];
+const STAGES = [['normal','Обычный'],['load','Загрузка'],['cut','Урезка']];
+const STAGE_HINT = {normal:'Обычный режим', load:'Водная загрузка: следуйте плану', cut:'Урезка воды: держитесь лимита'};
+const DEFAULTS = {kcal_goal:2200, p_goal:150, f_goal:70, c_goal:250, water_goal:3000, water_goal_load:0, water_goal_cut:0,
+  target_weight:null, start_weight:null, weigh_date:null, stage:'normal'};
+const INT_FIELDS = ['kcal_goal','p_goal','f_goal','c_goal','water_goal','water_goal_load','water_goal_cut'];
+
+/* ---------- чистка и проверка данных ---------- */
+function num(v, lo, hi, def) {
+  const x = parseFloat(String(v).replace(',', '.'));
+  return isFinite(x) && x >= lo && x <= hi ? x : def;
+}
+function validDay(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T12:00:00').getTime());
+}
+function cleanSettings(r) {
+  const s = Object.assign({}, DEFAULTS);
+  if (!r || typeof r !== 'object') return s;
+  for (const k of INT_FIELDS) {
+    const v = r[k];
+    s[k] = (v === '' || v == null) ? (k.indexOf('water_goal_') === 0 ? 0 : DEFAULTS[k]) : Math.round(num(v, 0, 100000, DEFAULTS[k]));
+  }
+  s.target_weight = num(r.target_weight, 20, 400, null);
+  s.start_weight = num(r.start_weight, 20, 400, null);
+  s.weigh_date = validDay(r.weigh_date) ? r.weigh_date : null;
+  s.stage = STAGES.some(x => x[0] === r.stage) ? r.stage : 'normal';
+  return s;
+}
+function emptyStore() { return {v: 1, settings: Object.assign({}, DEFAULTS), days: {}, meals: [], nextId: 1}; }
+
+/* принимает и свой формат, и экспорт серверной версии (days списком) */
+function cleanStore(raw) {
+  const st = emptyStore();
+  if (!raw || typeof raw !== 'object') return st;
+  st.settings = cleanSettings(raw.settings);
+  let days = raw.days;
+  if (Array.isArray(days)) {
+    const o = {};
+    days.forEach(d => { if (d && validDay(d.day)) o[d.day] = {water_ml: d.water_ml, weight: d.weight, note: d.note}; });
+    days = o;
+  }
+  if (days && typeof days === 'object') {
+    for (const k of Object.keys(days)) {
+      if (!validDay(k)) continue;
+      const d = days[k] || {};
+      const e = {water_ml: Math.round(num(d.water_ml, 0, 20000, 0)), weight: num(d.weight, 20, 400, null),
+        note: typeof d.note === 'string' ? d.note.slice(0, 2000) : ''};
+      if (e.water_ml || e.weight != null || e.note) st.days[k] = e;
+    }
+  }
+  if (Array.isArray(raw.meals)) {
+    raw.meals.forEach(m => {
+      if (!m || !validDay(m.day)) return;
+      const name = String(m.name == null ? '' : m.name).trim().slice(0, 120);
+      if (!name) return;
+      st.meals.push({id: st.nextId++, day: m.day, meal_type: MT.some(x => x[0] === m.meal_type) ? m.meal_type : 'snack', name,
+        grams: num(m.grams, 0, 1e5, 0), kcal: num(m.kcal, 0, 1e5, 0), p: num(m.p, 0, 1e5, 0), f: num(m.f, 0, 1e5, 0), c: num(m.c, 0, 1e5, 0)});
+    });
+  }
+  return st;
+}
+
+/* ---------- localStorage с защитой от сбоев ---------- */
+let storageOk = true, startupMsg = '';
+function probeStorage() {
+  try { const k = KEY + '.probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; }
+  catch (e) { return false; }
+}
+function loadStore() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { return emptyStore(); }
+  if (!raw) return emptyStore();
+  try {
+    return cleanStore(JSON.parse(raw));
+  } catch (e) {
+    try { localStorage.setItem(KEY + '.corrupt', raw); } catch (e2) {}   // копия повреждённых данных
+    startupMsg = 'Сохранённые данные повреждены. Запущено чистое состояние, копия лежит в браузере под ключом ' + KEY + '.corrupt';
+    return emptyStore();
+  }
+}
+let store = emptyStore();
+let saveWarned = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); saveWarned = false; return true; }
+  catch (e) {
+    if (!saveWarned) { toast('Не удалось сохранить: хранилище браузера недоступно или заполнено. Сделайте экспорт JSON.'); saveWarned = true; }
+    return false;
+  }
+}
+
+/* ---------- состояние интерфейса и вычисления ---------- */
+const state = {day: null, data: null, settings: null, tpl: [], hist: [], range: 30, metric: 'weight'};
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => iso(new Date());
+const shift = (day, n) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const dm = day => day.slice(8, 10) + '.' + day.slice(5, 7);
+const fmt = (n, d = 0) => Number(n || 0).toLocaleString('ru-RU', {maximumFractionDigits: d, minimumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgn = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d);
+
+let toastTimer;
+function toast(msg, actionLabel, action) {
+  const t = $('#toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span>' + (actionLabel ? '<button>' + esc(actionLabel) + '</button>' : '');
+  t.style.display = 'flex';
+  if (actionLabel) t.querySelector('button').onclick = () => { t.style.display = 'none'; action(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', actionLabel ? 6000 : 3500);
+}
+
+function ensureDay(day) {
+  if (!store.days[day]) store.days[day] = {water_ml: 0, weight: null, note: ''};
+  return store.days[day];
+}
+function dayData(day) {
+  const d = store.days[day] || {};
+  const withW = Object.keys(store.days).filter(k => store.days[k].weight != null).sort();
+  let cur = null, prev = null;
+  for (let i = withW.length - 1; i >= 0; i--) {
+    if (cur === null && withW[i] <= day) cur = withW[i];
+    if (prev === null && withW[i] < day) prev = withW[i];
+  }
+  const first = withW.length ? withW[0] : null;
+  return {
+    day, meals: store.meals.filter(m => m.day === day), water_ml: d.water_ml || 0,
+    weight: d.weight != null ? d.weight : null, note: d.note || '',
+    current_weight: cur ? store.days[cur].weight : null, current_weight_day: cur,
+    prev_weight: prev ? store.days[prev].weight : null, prev_weight_day: prev,
+    start_weight: store.settings.start_weight ? store.settings.start_weight : (first ? store.days[first].weight : null)
+  };
+}
+function computeTemplates() {
+  const g = {};
+  store.meals.forEach(m => {
+    const e = g[m.name] || (g[m.name] = {name: m.name, n: 0, grams: 0, kcal: 0, p: 0, f: 0, c: 0});
+    e.n++; e.grams += m.grams; e.kcal += m.kcal; e.p += m.p; e.f += m.f; e.c += m.c;
+  });
+  return Object.values(g).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 12).map(e => ({
+    name: e.name, grams: Math.round(e.grams / e.n), kcal: Math.round(e.kcal / e.n),
+    p: Math.round(e.p / e.n * 10) / 10, f: Math.round(e.f / e.n * 10) / 10, c: Math.round(e.c / e.n * 10) / 10}));
+}
+function computeHistory() {
+  const o = {};
+  Object.keys(store.days).forEach(k => { const d = store.days[k]; o[k] = {day: k, weight: d.weight, water: d.water_ml, kcal: 0, p: 0, f: 0, c: 0}; });
+  store.meals.forEach(m => {
+    const e = o[m.day] || (o[m.day] = {day: m.day, weight: null, water: 0, kcal: 0, p: 0, f: 0, c: 0});
+    e.kcal += m.kcal; e.p += m.p; e.f += m.f; e.c += m.c;
+  });
+  return Object.keys(o).sort().map(k => { const e = o[k]; e.kcal = Math.round(e.kcal); return e; });
+}
+function refresh() {
+  state.settings = store.settings;
+  state.data = dayData(state.day);
+  state.tpl = computeTemplates();
+  state.hist = computeHistory();
+  render();
+}
+
+/* ---------- отрисовка ---------- */
+function render() {
+  renderDate(); renderStatus(); renderCals(); renderWater(); renderWeight(); renderNote(); renderMeals(); drawChart();
+}
+function renderDate() {
+  const d = new Date(state.day + 'T12:00:00');
+  $('#dateText').textContent = d.toLocaleDateString('ru-RU', {weekday: 'long', day: 'numeric', month: 'long'});
+  const diff = dayDiff(today(), state.day);
+  $('#dateSub').textContent = diff === 0 ? 'Сегодня' : diff === -1 ? 'Вчера' : diff === 1 ? 'Завтра' : '';
+  $('#datePick').value = state.day;
+}
+function totals() {
+  return state.data.meals.reduce((a, m) => ({kcal: a.kcal + m.kcal, p: a.p + m.p, f: a.f + m.f, c: a.c + m.c}), {kcal: 0, p: 0, f: 0, c: 0});
+}
+function renderStatus() {
+  const s = state.settings, w = state.data.current_weight;
+  const left = (w != null && s.target_weight) ? w - s.target_weight : null;
+  const days = s.weigh_date ? dayDiff(today(), s.weigh_date) : null;
+  let perDay = '';
+  if (left != null && days != null && days > 0 && left > 0) perDay = fmt(left / days, 2) + ' кг/день';
+  const stageName = STAGES.find(x => x[0] === s.stage)[1];
+  $('#status').innerHTML =
+    `<div><b>${left == null ? '–' : (left <= 0 ? '✓' : fmt(left, 1))}</b><span>${left != null && left <= 0 ? 'цель достигнута' : 'кг до цели'}</span></div>` +
+    `<div><b>${days == null ? '–' : (days < 0 ? 'прошло' : fmt(days))}</b><span>${days == null ? 'дата не задана' : 'дн. до взвешивания'}</span></div>` +
+    `<div><b>${esc(perDay || stageName)}</b><span>${perDay ? 'нужный темп' : 'этап'}</span></div>`;
+}
+function barEl(val, goal) {
+  const pct = goal > 0 ? Math.min(100, val / goal * 100) : 0;
+  return `<div class="bar ${goal > 0 && val > goal ? 'over' : ''}"><i style="width:${pct}%"></i></div>`;
+}
+function bar(label, val, goal, unit) {
+  const over = goal > 0 && val > goal;
+  return `<div class="macro"><div class="row"><span>${label}</span><span class="${over ? 'over' : ''}">${fmt(val)} / ${fmt(goal)} ${unit}</span></div>${barEl(val, goal)}</div>`;
+}
+function renderCals() {
+  const s = state.settings, t = totals(), left = s.kcal_goal - t.kcal;
+  $('#cals').innerHTML =
+    `<h2>Калории и БЖУ</h2><div class="row"><div><span class="num ${left < 0 ? 'over' : ''}">${fmt(Math.abs(left))}</span> ` +
+    `<span class="muted">${left < 0 ? 'ккал сверх нормы' : 'ккал осталось'}</span></div>` +
+    `<div class="muted" style="text-align:right">съедено<br><b style="color:var(--cream)">${fmt(t.kcal)}</b></div></div>` +
+    bar('Калории', t.kcal, s.kcal_goal, 'ккал') + bar('Белки', t.p, s.p_goal, 'г') +
+    bar('Жиры', t.f, s.f_goal, 'г') + bar('Углеводы', t.c, s.c_goal, 'г');
+}
+function waterGoal() {
+  const s = state.settings;
+  if (s.stage === 'load' && s.water_goal_load) return s.water_goal_load;
+  if (s.stage === 'cut' && s.water_goal_cut) return s.water_goal_cut;
+  return s.water_goal;
+}
+function renderWater() {
+  const ml = state.data.water_ml, goal = waterGoal(), s = state.settings;
+  $('#water').innerHTML =
+    `<h2>Вода</h2><div class="row"><div><span class="num">${fmt(ml)}</span> <span class="muted">/ ${fmt(goal)} мл</span></div>` +
+    `<div class="muted" style="text-align:right">${esc(STAGE_HINT[s.stage])}</div></div>` +
+    `<div style="margin-top:10px">${barEl(ml, goal)}</div>` +
+    `<div class="btns">${[-150, 150, 250, 500].map(v => `<button data-w="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('')}</div>` +
+    `<div class="inline"><input type="number" id="wCustom" inputmode="numeric" min="0" placeholder="Своё значение, мл"><button class="ghost" id="wSet">Задать</button></div>` +
+    `<div class="seg" id="stage">${STAGES.map(([k, n]) => `<button data-s="${k}" class="${s.stage === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+}
+function renderWeight() {
+  const d = state.data;
+  let html = `<h2>Вес</h2><div class="inline" style="margin-top:0"><input type="number" id="wInput" inputmode="decimal" step="0.1" min="20" max="400" ` +
+    `placeholder="кг" value="${d.weight != null ? d.weight : ''}"><button class="primary" id="wSave">Сохранить</button></div><div class="delta">`;
+  const w = d.weight != null ? d.weight : null;
+  if (w != null && d.prev_weight != null) html += `<span>К замеру ${dm(d.prev_weight_day)}: <b>${sgn(w - d.prev_weight)} кг</b></span>`;
+  if (w != null && d.start_weight != null) html += `<span>К старту (${fmt(d.start_weight, 1)} кг): <b>${sgn(w - d.start_weight)} кг</b></span>`;
+  if (w == null && d.current_weight != null) html += `<span class="muted">Последний замер: ${fmt(d.current_weight, 1)} кг (${dm(d.current_weight_day)})</span>`;
+  $('#weight').innerHTML = html + '</div>';
+}
+function renderNote() {
+  const n = $('#note');
+  if (n.value !== state.data.note) n.value = state.data.note;
+}
+function renderMeals() {
+  const meals = state.data.meals;
+  let html = '<div class="row"><h2 style="margin:0">Приёмы пищи</h2></div><div style="height:10px"></div>';
+  if (state.tpl.length) {
+    html += '<div class="chips">' + state.tpl.map((t, i) => `<button class="chip" data-t="${i}">${esc(t.name)}</button>`).join('') + '</div>';
+  } else {
+    html += '<div class="muted" style="margin-bottom:6px">Частые блюда появятся здесь для добавления в один клик.</div>';
+  }
+  if (!meals.length) html += '<div class="empty">За этот день записей нет. Нажмите «+», чтобы добавить.</div>';
+  for (const [key, label] of MT) {
+    const list = meals.filter(m => m.meal_type === key);
+    if (!list.length) continue;
+    html += `<div class="group"><h3>${label} · ${fmt(list.reduce((a, m) => a + m.kcal, 0))} ккал</h3>` +
+      list.map(m => `<div class="meal"><button class="main" data-e="${m.id}"><div class="t">${esc(m.name)}</div>` +
+        `<div class="muted">${m.grams ? fmt(m.grams) + ' г · ' : ''}Б ${fmt(m.p, 1)} Ж ${fmt(m.f, 1)} У ${fmt(m.c, 1)}</div></button>` +
+        `<div class="k">${fmt(m.kcal)}</div><button class="x" data-d="${m.id}" aria-label="Удалить ${esc(m.name)}">✕</button></div>`).join('') + '</div>';
+  }
+  $('#meals').innerHTML = html;
+}
+
+/* ---------- график ---------- */
+function drawChart() {
+  const el = $('#chart');
+  if (!state.settings) return;
+  const key = state.metric, s = state.settings, H = state.hist;
+  const end = today();
+  let start = state.range === 0 ? (H.length ? H[0].day : shift(end, -6)) : shift(end, -(state.range - 1));
+  if (dayDiff(start, end) < 6) start = shift(end, -6);
+  const days = []; for (let d = start; d <= end; d = shift(d, 1)) days.push(d);
+  const map = Object.fromEntries(H.map(h => [h.day, h]));
+  const vals = days.map(d => { const v = map[d] ? map[d][key] : null; return (key === 'weight' ? v : (v > 0 ? v : null)); });
+  const nums = vals.filter(v => v != null);
+  $('#tip').textContent = '';
+  if (!nums.length) { el.innerHTML = '<div class="empty">Пока нет данных за этот период</div>'; return; }
+  const goal = key === 'weight' ? s.target_weight : key === 'kcal' ? s.kcal_goal : waterGoal();
+  const unit = key === 'weight' ? 'кг' : key === 'kcal' ? 'ккал' : 'мл';
+  const all = goal ? nums.concat([goal]) : nums;
+  let lo, hi;
+  if (key === 'weight') { lo = Math.min(...all) - 0.5; hi = Math.max(...all) + 0.5; }
+  else { lo = 0; hi = Math.max(...all) * 1.1; }
+  const W = 360, Hh = 190, pl = 42, pr = 8, pt = 12, pb = 24, iw = W - pl - pr, ih = Hh - pt - pb;
+  const X = i => pl + (days.length === 1 ? iw / 2 : iw * i / (days.length - 1));
+  const Y = v => pt + ih - (v - lo) / (hi - lo) * ih;
+  const dec = key === 'weight' ? 1 : 0;
+  let g = '';
+  for (let k = 0; k <= 3; k++) {
+    const v = lo + (hi - lo) * k / 3, y = Y(v);
+    g += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="rgba(243,236,225,.08)"/><text x="${pl - 6}" y="${y + 3}" text-anchor="end">${fmt(v, dec)}</text>`;
+  }
+  [0, Math.floor((days.length - 1) / 2), days.length - 1].forEach(i => {
+    g += `<text x="${X(i)}" y="${Hh - 6}" text-anchor="${i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle'}">${dm(days[i])}</text>`;
+  });
+  if (goal) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="#D6CEC2" stroke-opacity=".5" stroke-dasharray="4 4"/>`;
+  if (key === 'weight') {
+    let path = '', dots = '';
+    vals.forEach((v, i) => { if (v == null) return; path += (path ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1);
+      if (days.length <= 45) dots += `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#A3BFA8"/>`; });
+    g += `<path d="${path}" fill="none" stroke="#8FA998" stroke-width="2.2" stroke-linejoin="round"/>` + dots;
+  } else {
+    const bw = Math.max(1.5, iw / days.length * 0.7);
+    vals.forEach((v, i) => { if (v == null) return;
+      g += `<rect x="${X(i) - bw / 2}" y="${Y(v)}" width="${bw}" height="${Y(lo) - Y(v)}" rx="1.5" fill="${goal && v > goal && key === 'kcal' ? '#D49A88' : '#8FA998'}"/>`; });
+  }
+  g += '<line id="mk" y1="' + pt + '" y2="' + (pt + ih) + '" stroke="#F3ECE1" stroke-opacity=".5" visibility="hidden"/>';
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="График">${g}</svg>`;
+  const svg = el.querySelector('svg'), mk = svg.querySelector('#mk');
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+    let i = Math.round((x - pl) / iw * (days.length - 1)); i = Math.max(0, Math.min(days.length - 1, i));
+    mk.setAttribute('x1', X(i)); mk.setAttribute('x2', X(i)); mk.setAttribute('visibility', 'visible');
+    const v = vals[i];
+    $('#tip').textContent = dm(days[i]) + ': ' + (v == null ? 'нет данных' : fmt(v, dec) + ' ' + unit);
+  };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  if (key === 'weight' && nums.length > 1) {
+    $('#tip').textContent = 'За период: ' + sgn(nums[nums.length - 1] - nums[0]) + ' кг. Коснитесь графика, чтобы увидеть значения.';
+  } else $('#tip').textContent = 'Коснитесь графика, чтобы увидеть значения.';
+}
+
+/* ---------- действия (каждое сразу пишет в localStorage) ---------- */
+function go(day) { state.day = day; refresh(); }
+
+function addWater(delta) {
+  const d = ensureDay(state.day);
+  d.water_ml = Math.max(0, Math.min(20000, d.water_ml + delta));
+  persist(); refresh();
+}
+function setWater(v) {
+  const x = num(v, 0, 20000, NaN);
+  if (isNaN(x)) { toast('Вода: от 0 до 20000 мл'); return; }
+  ensureDay(state.day).water_ml = Math.round(x);
+  persist(); refresh();
+}
+function saveWeight() {
+  const raw = $('#wInput').value.trim();
+  const d = ensureDay(state.day);
+  if (raw === '') { d.weight = null; persist(); refresh(); toast('Вес удалён'); return; }
+  const x = num(raw, 20, 400, NaN);
+  if (isNaN(x)) { toast('Вес: от 20 до 400 кг'); return; }
+  d.weight = x; persist(); refresh(); toast('Вес сохранён');
+}
+function guessType() { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 21 ? 'dinner' : 'snack'; }
+const open = id => $('#' + id).classList.add('open');
+const close = id => $('#' + id).classList.remove('open');
+
+function openMeal(m) {
+  $('#mealTitle').textContent = m && m.id ? 'Изменить запись' : 'Приём пищи';
+  $('#mId').value = m && m.id ? m.id : '';
+  $('#mName').value = m ? m.name || '' : ''; $('#mType').value = m && m.meal_type ? m.meal_type : guessType();
+  for (const [id, k] of [['mGrams','grams'],['mKcal','kcal'],['mP','p'],['mF','f'],['mC','c']])
+    $('#' + id).value = m && m[k] ? Math.round(m[k] * 10) / 10 : '';
+  open('mealModal'); setTimeout(() => $('#mName').focus(), 50);
+}
+function saveMeal() {
+  const n = id => num($('#' + id).value, 0, 1e5, 0);
+  const b = {name: $('#mName').value.trim().slice(0, 120), meal_type: $('#mType').value,
+    grams: n('mGrams'), kcal: n('mKcal'), p: n('mP'), f: n('mF'), c: n('mC')};
+  if (!b.name) { toast('Укажите название'); return; }
+  if (!b.kcal && (b.p || b.f || b.c)) b.kcal = Math.round(b.p * 4 + b.f * 9 + b.c * 4);
+  const id = $('#mId').value;
+  if (id) {
+    const m = store.meals.find(x => x.id == id);
+    if (m) Object.assign(m, b);
+  } else {
+    store.meals.push(Object.assign({id: store.nextId++, day: state.day}, b));
+  }
+  persist(); close('mealModal'); refresh();
+}
+function addMealRaw(m) { const x = Object.assign({}, m, {id: store.nextId++}); store.meals.push(x); return x; }
+function quickAdd(t) {
+  const m = addMealRaw({day: state.day, name: t.name, meal_type: guessType(), grams: t.grams, kcal: t.kcal, p: t.p, f: t.f, c: t.c});
+  persist(); refresh();
+  toast('Добавлено: ' + t.name, 'Отменить', () => { store.meals = store.meals.filter(x => x.id !== m.id); persist(); refresh(); });
+}
+function delMeal(id) {
+  const m = store.meals.find(x => x.id == id); if (!m) return;
+  store.meals = store.meals.filter(x => x.id != id);
+  persist(); refresh();
+  toast('Удалено: ' + m.name, 'Вернуть', () => { addMealRaw(m); persist(); refresh(); });
+}
+
+/* ---------- ИИ-разбор ---------- */
+const AI_PROMPT = 'Определи блюдо на фото или в описании и оцени его КБЖУ. Ответь только JSON без пояснений: ' +
+  '{"name":"название","grams":число,"kcal":число,"protein":число,"fat":число,"carbs":число}. ' +
+  'Если блюд несколько, верни массив таких объектов.';
+function fromJson(j) {
+  const arr = Array.isArray(j) ? j : (j.items || j.foods || [j]);
+  const g = (o, ...ks) => { for (const k of ks) if (o[k] != null) return parseFloat(String(o[k]).replace(',', '.')) || 0; return 0; };
+  const out = {name: [], grams: 0, kcal: 0, p: 0, f: 0, c: 0};
+  arr.forEach(o => {
+    out.name.push(o.name || o.title || o.dish || '');
+    out.grams += g(o, 'grams', 'weight', 'g'); out.kcal += g(o, 'kcal', 'calories', 'calorie', 'ккал');
+    out.p += g(o, 'protein', 'proteins', 'p', 'белки'); out.f += g(o, 'fat', 'fats', 'f', 'жиры');
+    out.c += g(o, 'carbs', 'carbohydrates', 'carb', 'c', 'углеводы');
+  });
+  out.name = out.name.filter(Boolean).join(', ').slice(0, 120);
+  return out;
+}
+function parseAI(text) {
+  const t = text.trim(); if (!t) return null;
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/), s = fence ? fence[1] : t;
+  const i = s.search(/[\[{]/);
+  if (i >= 0) {
+    const closer = s[i] === '[' ? ']' : '}';
+    try { return fromJson(JSON.parse(s.slice(i, s.lastIndexOf(closer) + 1))); } catch (e) {}
+  }
+  const grab = words => { const m = t.match(new RegExp('(?:' + words + ')\\s*[:=\\-]?\\s*(\\d+[.,]?\\d*)', 'i')); return m ? parseFloat(m[1].replace(',', '.')) : 0; };
+  const after = re => { const m = t.match(re); return m ? parseFloat(m[1].replace(',', '.')) : 0; };
+  return {
+    name: t.split(/[\n,;]/)[0].replace(/\d.*$/, '').trim().slice(0, 80),
+    grams: after(/(\d+[.,]?\d*)\s*(?:г|гр|грамм\w*|g)(?![а-яa-z])/i),
+    kcal: after(/(\d+[.,]?\d*)\s*(?:ккал|kcal|кал)/i) || grab('ккал|kcal|калори\\w*'),
+    p: grab('белк[а-я]*|protein|(?:^|[\\s,;(/])(?:Б|P)'),
+    f: grab('жир[а-я]*|fat|(?:^|[\\s,;(/])(?:Ж|F)'),
+    c: grab('углевод[а-я]*|carb[a-z]*|(?:^|[\\s,;(/])(?:У|C)')
+  };
+}
+
+/* ---------- настройки ---------- */
+const SET_FIELDS = [['kcal_goal','Калории, ккал','text'],['p_goal','Белки, г','text'],['f_goal','Жиры, г','text'],['c_goal','Углеводы, г','text'],
+  ['water_goal','Вода, мл (обычный режим)','text'],['water_goal_load','Вода, мл (загрузка)','text'],['water_goal_cut','Вода, мл (урезка)','text'],
+  ['start_weight','Стартовый вес, кг','text'],['target_weight','Целевой вес, кг','text'],['weigh_date','Контрольное взвешивание','date']];
+function openSettings() {
+  const s = store.settings;
+  $('#setFields').innerHTML = '<div class="grid2">' + SET_FIELDS.map(([k, l, t]) =>
+    `<div class="field">${l}<input type="${t}" id="s_${k}" ${t === 'text' ? 'inputmode="decimal"' : ''} value="${s[k] == null || (s[k] === 0 && k.indexOf('water_goal_') === 0) ? '' : esc(s[k])}"></div>`).join('') + '</div>' +
+    '<div class="muted">Пустые поля загрузки и урезки означают обычную норму воды.</div>';
+  open('setModal');
+}
+function saveSettings() {
+  const body = Object.assign({}, store.settings);
+  SET_FIELDS.forEach(([k]) => body[k] = $('#s_' + k).value.trim());
+  store.settings = cleanSettings(body);
+  persist(); close('setModal'); refresh(); toast('Настройки сохранены');
+}
+
+/* ---------- экспорт и импорт ---------- */
+function exportData() {
+  const payload = {app: 'nutrition-tracker', version: 1, exported_at: new Date().toISOString(),
+    settings: store.settings, days: store.days,
+    meals: store.meals.map(m => ({day: m.day, meal_type: m.meal_type, name: m.name, grams: m.grams, kcal: m.kcal, p: m.p, f: m.f, c: m.c}))};
+  try {
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'tracker-backup-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Резервная копия подготовлена');
+  } catch (e) { toast('Не удалось создать файл экспорта'); }
+}
+function importData(file) {
+  const reader = new FileReader();
+  reader.onerror = () => toast('Не удалось прочитать файл');
+  reader.onload = () => {
+    let raw;
+    try { raw = JSON.parse(reader.result); } catch (e) { toast('Файл не похож на JSON'); return; }
+    if (!raw || typeof raw !== 'object' || !('days' in raw || 'meals' in raw || 'settings' in raw)) {
+      toast('В файле нет данных трекера'); return;
+    }
+    const next = cleanStore(raw);
+    const nDays = Object.keys(next.days).length;
+    if (!confirm('Импортировать: ' + nDays + ' дн. с данными и ' + next.meals.length + ' записей еды?\nТекущие данные будут заменены (копия сохранится в браузере).')) return;
+    try { localStorage.setItem(KEY + '.prev', JSON.stringify(store)); } catch (e) {}
+    store = next;
+    persist(); refresh(); toast('Данные импортированы');
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- события ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.close !== undefined) { t.closest('.modal').classList.remove('open'); return; }
+  if (t.dataset.w) addWater(parseInt(t.dataset.w, 10));
+  else if (t.dataset.s) { store.settings.stage = t.dataset.s; persist(); refresh(); }
+  else if (t.dataset.t) quickAdd(state.tpl[+t.dataset.t]);
+  else if (t.dataset.e) openMeal(store.meals.find(m => m.id == t.dataset.e));
+  else if (t.dataset.d) delMeal(t.dataset.d);
+  else if (t.dataset.m) { state.metric = t.dataset.m; document.querySelectorAll('#metric button').forEach(b => b.classList.toggle('on', b === t)); drawChart(); }
+  else if (t.dataset.r) { state.range = +t.dataset.r; document.querySelectorAll('#range button').forEach(b => b.classList.toggle('on', b === t)); drawChart(); }
+  else if (t.id === 'wSet') { const v = $('#wCustom').value; if (v !== '') setWater(v); }
+  else if (t.id === 'wSave') saveWeight();
+});
+$('#prev').onclick = () => go(shift(state.day, -1));
+$('#next').onclick = () => go(shift(state.day, 1));
+$('#datePick').onchange = e => { if (validDay(e.target.value)) go(e.target.value); };
+$('#fab').onclick = () => openMeal(null);
+$('#mSave').onclick = saveMeal;
+$('#mAI').onclick = () => { close('mealModal'); open('aiModal'); };
+$('#openSettings').onclick = openSettings;
+$('#setSave').onclick = saveSettings;
+$('#exportBtn').onclick = exportData;
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; };
+$('#note').addEventListener('input', e => {
+  const d = ensureDay(state.day); d.note = e.target.value.slice(0, 2000);
+  if (!d.water_ml && d.weight == null && !d.note) delete store.days[state.day];
+  persist();
+});
+$('#aiPrompt').onclick = async () => {
+  try { await navigator.clipboard.writeText(AI_PROMPT); toast('Подсказка скопирована'); }
+  catch (e) { $('#aiText').value = AI_PROMPT; toast('Скопируйте подсказку из поля вручную'); }
+};
+$('#aiPhoto').onchange = e => {
+  const f = e.target.files[0], img = $('#photoPrev'); if (!f) return;
+  img.src = URL.createObjectURL(f); img.style.display = 'block';
+  toast('Отправьте это фото в ИИ-чат с подсказкой и вставьте ответ ниже');
+};
+$('#aiApply').onclick = () => {
+  const r = parseAI($('#aiText').value);
+  if (!r || (!r.kcal && !r.p && !r.f && !r.c)) { toast('Не нашёл калории или БЖУ. Проверьте текст'); return; }
+  close('aiModal'); openMeal({name: r.name, grams: r.grams, kcal: r.kcal, p: r.p, f: r.f, c: r.c});
+  toast('Проверьте значения и сохраните');
+};
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); });
+
+/* синхронизация между вкладками одного браузера */
+window.addEventListener('storage', e => { if (e.key === KEY) { store = loadStore(); refresh(); } });
+
+/* ---------- запуск ---------- */
+storageOk = probeStorage();
+if (!storageOk) {
+  const w = $('#warn');
+  w.textContent = 'Хранилище браузера недоступно (например, приватный режим): данные не сохранятся после закрытия вкладки. Используйте экспорт JSON.';
+  w.hidden = false;
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+store = loadStore();
+state.day = today();
+refresh();
+if (startupMsg) toast(startupMsg);
+</script>
+</body>
+</html>
